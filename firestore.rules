@@ -1,0 +1,19 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() { return request.auth != null; }
+    function isOwner(uid) { return isSignedIn() && request.auth.uid == uid; }
+
+    // Users collection (optional profile)
+    match /users/{uid} {
+      allow read, write: if isOwner(uid);
+    }
+
+    // Notes owned by a user
+    match /users/{uid}/notes/{noteId} {
+      allow create: if isOwner(uid);
+      allow read, update, delete: if isOwner(uid) ||
+        (resource.data.shared == true && request.time < resource.data.shareExpiresAt);
+    }
+  }
+}
